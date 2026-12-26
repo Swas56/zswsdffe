@@ -21,3 +21,6 @@ Thumbs.db
 
 # Temp
 *.tmp
+
+# Runtime caches (regenerated from live feeds)
+data/cache/

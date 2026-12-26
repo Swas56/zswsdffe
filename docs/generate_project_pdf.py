@@ -130,10 +130,11 @@ def build():
     info = [
         ['Repository', 'https://github.com/Swas56/zswsdffe.git'],
         ['Branch', 'master'],
-        ['Market', 'India (NSE demo universe)'],
-        ['Backend', 'Node.js + Express (server/index.js)'],
-        ['Frontend', 'React 18 + Vite (client/)'],
-        ['Data', 'Built-in realistic demo data (replace with live vendor API)'],
+        ['Market', 'India (NSE) - full 3,254 listed equity universe'],
+        ['Backend', 'Node.js + Express (server/index.js + engines/ + data/)'],
+        ['Frontend', 'React 18 + Vite (client/src/ with 8 tabs)'],
+        ['Data', 'Live Yahoo Finance OHLCV + NSE official CSV masters & deals (6-min cache, demo fallback)'],
+        ['Analytics', 'Liquidity, Smart Money, Macro/Breadth/Sector Rotation, Knowledge Library'],
         ['Generated', date.today().isoformat()],
     ]
     t = Table(info, colWidths=[38 * mm, 118 * mm])
@@ -152,57 +153,69 @@ def build():
     story.append(t)
     story.append(Spacer(1, 8 * mm))
     story.append(Paragraph(
-        '<b>Disclaimer:</b> This software is an educational / decision-support demo using sample market data. '
+        '<b>Disclaimer:</b> This software is an educational / personal decision-support tool. '
         'It is <b>not</b> SEBI-registered investment advice and makes no guaranteed-return claims. '
-        'Verify all signals with live exchange/broker data and enforce risk controls before trading.', S['note']))
+        'Live, cached, estimated and vendor-required data are labeled explicitly. '
+        'Verify all signals with official exchange/broker data and enforce risk controls before trading.', S['note']))
     story.append(PageBreak())
     story.append(Paragraph('1. Product Overview', S['h1']))
-    story.append(p('MarketSense India analyzes Indian market fundamentals, technicals, sentiment/momentum, market regime and options context, then produces transparent, risk-sized recommendations for swing/positional stocks, intraday trades, and defined-risk options strategies.'))
+    story.append(p('MarketSense India covers the full NSE listed equity universe (3,254 main-board + SME symbols) with live price/volume data, liquidity analytics, smart-money footprints, broad market knowledge, and rules-based stock, intraday and options decision support.'))
     story.append(Paragraph('1.1 Architecture', S['h2']))
     story.append(code_block(
-        '[Data Sources] -> [Ingestion / loadMarketData()] -> [Feature & Indicator Layer]\n'
-        '   -> [Fundamental | Technical | Sentiment | Regime | Risk Engines]\n'
-        '   -> [Stock | Intraday | Options Recommendation Engines]\n'
-        '   -> [Risk Sizing / Filters] -> [Express REST API] -> [React Dashboard]'))
+        '[NSE Archives] EQUITY_L.csv, SME_EQUITY_L.csv, bulk.csv, block.csv\n'
+        '[Yahoo Finance] .NS daily OHLCV + global indices/FX/commodities\n'
+        '        -> [server/data/: csv.js, master.js, providers.js + TTL disk cache]\n'
+        '        -> [server/engines/: indicators, liquidity, smartMoney, recommend, knowledge]\n'
+        '        -> [Full-universe background scanner + Express REST API]\n'
+        '        -> [React dashboard: 8 tabs + full symbol detail modal]'))
     story.append(Paragraph('1.2 Analysis Modules', S['h2']))
     story.append(bullets([
-        'Fundamentals: revenue & EPS growth, ROE/ROCE, operating margin, debt/equity, promoter pledge, valuation sanity and red flags.',
-        'Technicals: EMA 20/50/200 trend, RSI(14), ATR(14), volume ratio vs 20D average, 20D breakout/range and invalidation levels.',
-        'Sentiment/momentum: deterministic demo proxy derived from price action, relative volume and trend (replace with news/social feed).',
-        'Market regime: NIFTY demo series trend + India VIX demo level -> Risk-on / Neutral / Risk-off, with a risk multiplier.',
-        'Options: direction + IV rank selects defined-risk strategies (bull/bear debit & credit spreads, iron condor) with legs, lot size, max profit/loss, breakeven and exit rules.',
-        'Risk & execution: liquidity filter, ATR-based stops, fixed-fraction position sizing, R:R minimums, daily-loss discipline and no-trade conditions.',
+        'Symbol Master: official NSE main-board (2,663) + SME (591) CSVs, series (EQ/BE/BZ/ST/SM), ISIN, listing date, sector classifier; refreshable on demand.',
+        'Technicals: EMA 20/50/200, RSI(14), ATR(14), VWAP(20D), 20D breakout/range, 5D/20D returns, relative strength vs NIFTY.',
+        'Liquidity: 20D/5D traded value (Rs Cr), Amihud illiquidity, volume CV, zero-volume days, impact & spread bps, intraday/swing/F&O gates, risk + 5% ADV capped order sizing.',
+        'Smart Money: OBV 20D slope, Chaikin Money Flow (10/20), accumulation/distribution divergence, up/down volume ratio, absorption days, and live NSE bulk & block deals with client-type classification (FII/MF/Insurance/Prop/HNI).',
+        'Macro & Breadth: NIFTY trend + India VIX + USD/INR, crude, gold, S&P500, Nasdaq, US10Y, DXY; advancers/decliners, % above EMA20/50/200, sector rotation, events calendar, source registry.',
+        'Fundamentals: curated demo ratios for 20 blue chips; explicitly flagged "not connected" for the rest of the universe until filings/vendor data is attached.',
+        'Options: direction + indicative IV rank selects defined-risk strategies (bull/bear debit & credit spreads, iron condor) with legs, max profit/loss, breakeven and exit rules.',
+        'Knowledge library: 12 articles covering liquidity, smart money, fundamentals, technicals, intraday, options/OI/PCR, regime, risk, Indian market structure, events and glossary.',
     ]))
     story.append(Paragraph('1.3 Scoring Models', S['h2']))
     story.append(code_block(
-        'StockScore  = 0.40*Fundamental + 0.25*Technical + 0.15*SentimentNorm\n'
-        '            + 0.10*RelativeStrength + 0.10*RiskQuality\n'
-        'IntradayScore = 0.30*SetupQuality + 0.20*Liquidity + 0.20*VolumeMomentum\n'
-        '              + 0.15*IndexAlignment + 0.15*RiskReward\n'
-        'Options: Direction (technical + derivatives bias) x IV Environment (IV rank)\n'
-        '         -> defined-risk strategy selection; confidence from technical/regime'))
+        'StockScore (verified fundamentals):\n'
+        '  0.32*Fundamental + 0.22*Technical + 0.10*Liquidity + 0.08*SmartMoney\n'
+        '  + 0.12*SentimentNorm + 0.08*RelativeStrength + 0.08*RiskQuality\n'
+        'StockScore (rest of NSE - conviction capped, fundamentals unverified):\n'
+        '  0.32*Technical + 0.18*Liquidity + 0.18*SmartMoney + 0.14*SentimentNorm\n'
+        '  + 0.10*RelativeStrength + 0.08*RiskQuality\n'
+        'IntradayScore = 0.24*Setup + 0.22*Liquidity + 0.18*VolumeMomentum\n'
+        '              + 0.14*IndexAlignment + 0.12*SmartMoney + 0.10*RR\n'
+        'LiquidityScore = log10(20D TradedValue Cr)*25 + VolumeStability*15\n'
+        '                 + (1 - ImpactBps/100)*15 - ZeroVolDays*3   [clamped 0..100]\n'
+        'SmartMoneyScore = 50 + CMF20*70 + OBV slope*0.25 + U/D volume*\n'
+        '                  8 + divergence +/-8 + NSE deal net inflow +/-22'))
     story.append(Paragraph('1.4 Recommendation Rules', S['h2']))
     story.append(bullets([
-        'Stock: BUY when score >= 70, fundamental >= 60, technical >= 55 and uptrend; ACCUMULATE when score >= 60; AVOID on multiple red flags or poor risk quality.',
-        'Intraday: LONG on uptrend + above VWAP proxy + RSI 52-70 + supportive index; SHORT on downtrend + below VWAP + RSI 30-48; NO TRADE in choppy ranges.',
-        'Sizing: 0.5% risk per intraday trade (reference capital Rs 2,00,000), 0.25-1% for swing; stop/invalidation on every trade; max daily loss guideline 2%.',
-        'Options: defined-risk only, no naked short options by default, prefer liquid strikes, check earnings/event calendar and exit rules.',
+        'Liquidity gates first: intraday needs >= Rs 25 Cr/day 20D traded value and impact <= 45 bps; swing needs >= Rs 5 Cr/day; illiquid names are AVOID / NO TRADE.',
+        'Stock: BUY requires verified fundamentals >= 60, technical >= 55, uptrend, smart money >= 50 and score >= 68; ACCUMULATE at score >= 62 with passing liquidity.',
+        'Intraday: LONG on uptrend + above VWAP proxy + RSI 52-70 + supportive index + smart money >= 45; SHORT on downtrend + below VWAP + RSI 30-48; NO TRADE in choppy ranges or distribution.',
+        'Sizing: 0.5% risk per intraday trade (reference capital Rs 2,00,000), 0.25-1% for swing; quantity also capped at 5% of 20D ADV; stop/invalidation on every trade; max daily loss 2%.',
+        'Options: defined-risk only, no naked short options, prefer liquid strikes, check earnings/expiry/RBI calendar and exit rules.',
     ]))
     story.append(Paragraph('1.5 API Endpoints', S['h2']))
     story.append(code_block(
-        'GET /api/health                  -> status\n'
-        'GET /api/market/regime           -> NIFTY trend, VIX, risk multiplier\n'
-        'GET /api/recommendations/stocks  -> ranked swing/positional stock picks\n'
-        'GET /api/recommendations/intraday-> intraday setups with stops & qty\n'
-        'GET /api/recommendations/options -> options strategies & payoff numbers\n'
-        'GET /api/analysis/:symbol        -> combined analysis for one symbol'))
+        'GET  /api/health, /api/universe, /api/market/regime, /api/market/macro\n'
+        'POST /api/refresh/master, /api/scan/start    | GET /api/scan/status\n'
+        'GET  /api/recommendations/stocks, /intraday, /options\n'
+        'GET  /api/analysis/:symbol, /api/liquidity/:symbol\n'
+        'GET  /api/smart-money/:symbol, /api/smart-money/deals\n'
+        'GET  /api/knowledge, /api/knowledge/articles, /api/knowledge/articles/:id'))
     story.append(Paragraph('1.6 Production Integration & Roadmap', S['h2']))
     story.append(bullets([
-        'Phase 1 (done): demo data engines, stock recommendations, dashboard, risk rules.',
-        'Phase 2 (intraday): real-time websocket quotes, live scanner, paper trading, daily-loss controls.',
-        'Phase 3 (options): real NSE/broker option chain (OI, OI change, IV, bid-ask, Greeks), strategy builder.',
-        'Phase 4 (maturity): backtesting with costs/slippage, broker execution adapter, performance analytics, SEBI compliance review.',
-        'Data adapters to add: broker/vendor OHLCV (Zerodha/Upstox/Angel/Fyers/Dhan), NSE/BSE filings or licensed fundamentals, news + earnings/RBI calendar, symbol master & lot sizes.',
+        'Phase 1 (done): full NSE symbol master, live Yahoo/NSE ingestion with cache & fallback, stock/intraday/options engines, React dashboard.',
+        'Phase 2 (done): liquidity & smart-money engines, bulk/block deal classification, full-universe scanner, breadth/sector rotation, knowledge library & macro strip.',
+        'Phase 3 (adapters): full-universe fundamentals from NSE/BSE filings or licensed vendor; live order-book depth, delivery % and FII/DII stock holdings from broker/exchange.',
+        'Phase 4 (adapters): real NSE/broker option chain (OI, OI change, IV, bid-ask, Greeks, max pain, true lot sizes), news & earnings calendar.',
+        'Phase 5 (maturity): backtesting with costs/slippage, paper trading, broker execution adapter, performance analytics, SEBI compliance review.',
     ]))
 
     story.append(PageBreak())
@@ -220,11 +233,17 @@ def build():
     story.append(p('Note: use npm.cmd on this Windows machine because PowerShell script execution for npm.ps1 is restricted.', 'small'))
     story.append(Paragraph('2.1 Repository Structure', S['h2']))
     story.append(code_block(
-        '.gitignore\n'
-        'README.md\n'
-        'server/package.json, server/package-lock.json, server/index.js\n'
-        'client/package.json, client/index.html, client/vite.config.js\n'
-        'client/src/main.jsx, client/src/App.jsx, client/src/styles.css\n'
+        '.gitignore, README.md, MarketSense-India.code-workspace, .vscode/*\n'
+        'data/nse_equity_master.csv, nse_sme_master.csv, nse_bulk_deals.csv, nse_block_deals.csv\n'
+        'data/cache/*  (runtime cache, gitignored)\n'
+        'server/index.js, server/package.json\n'
+        'server/data/csv.js, master.js, providers.js\n'
+        'server/engines/indicators.js, liquidity.js, smartMoney.js, recommend.js, knowledge.js\n'
+        'server/knowledge/articles.json\n'
+        'client/package.json, index.html, vite.config.js\n'
+        'client/src/main.jsx, App.jsx, api.js, styles.css\n'
+        'client/src/components/Common.jsx, RecommendationCards.jsx, UniverseTab.jsx,\n'
+        '  LiquidityTab.jsx, SmartMoneyTab.jsx, KnowledgeTab.jsx, MethodologyTab.jsx\n'
         'docs/generate_project_pdf.py, MarketSense-India-Project.pdf'))
     story.append(Paragraph('2.2 Git & GitHub', S['h2']))
     story.append(code_block(
@@ -239,14 +258,36 @@ def build():
     files = [
         'README.md',
         '.gitignore',
+        'MarketSense-India.code-workspace',
+        '.vscode/settings.json',
+        '.vscode/tasks.json',
+        '.vscode/extensions.json',
         'server/package.json',
         'server/index.js',
+        'server/data/csv.js',
+        'server/data/master.js',
+        'server/data/providers.js',
+        'server/engines/indicators.js',
+        'server/engines/liquidity.js',
+        'server/engines/smartMoney.js',
+        'server/engines/recommend.js',
+        'server/engines/knowledge.js',
+        'server/knowledge/articles.json',
         'client/package.json',
         'client/index.html',
         'client/vite.config.js',
         'client/src/main.jsx',
+        'client/src/api.js',
         'client/src/styles.css',
         'client/src/App.jsx',
+        'client/src/components/Common.jsx',
+        'client/src/components/RecommendationCards.jsx',
+        'client/src/components/UniverseTab.jsx',
+        'client/src/components/LiquidityTab.jsx',
+        'client/src/components/SmartMoneyTab.jsx',
+        'client/src/components/KnowledgeTab.jsx',
+        'client/src/components/MethodologyTab.jsx',
+        'docs/generate_project_pdf.py',
     ]
     for rel in files:
         path = os.path.join(ROOT, *rel.split('/'))

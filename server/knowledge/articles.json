@@ -1,0 +1,176 @@
+[
+  {
+    "id": "liquidity-basics",
+    "category": "Liquidity",
+    "title": "Liquidity: Why It Decides Whether a Trade Is Executable",
+    "level": "Core",
+    "summary": "Liquidity is the ability to enter and exit a position at a fair price without moving the market. A great signal on an illiquid stock can turn into a loss through slippage.",
+    "sections": [
+      {"heading": "Core measures", "body": "Daily traded value (Price × Volume, in ₹ Cr), average daily volume (ADV), bid-ask spread, market depth (quantity at top 5 levels), and delivery volume. As a rule: intraday needs high traded value and tight spreads; swing/positional can tolerate lower liquidity if position size is small relative to ADV."},
+      {"heading": "Amihud illiquidity ratio", "body": "Amihud (2002) = average of |daily return| ÷ daily turnover (₹ Cr). It captures price impact per unit of traded value. Lower is better. Two stocks with similar volumes can have very different impact if one has thin book depth."},
+      {"heading": "Impact cost and participation", "body": "Impact cost rises with your participation rate = order size ÷ ADV. A practical cap for intraday is 1–5% of ADV. If your capital requires more than that, split orders, use limit orders, or skip the trade. Our Liquidity tab computes recommended quantity capped at 5% of 20D ADV and estimates execution cost in bps."},
+      {"heading": "Indian market specifics", "body": "NSE daily traded value varies hugely: NIFTY 50 names often trade ₹500–5,000 Cr/day, while many smallcaps/SME names trade <₹1 Cr/day. Series BE/BZ (trade-to-trade, GSM) and SME (ST/SM) stocks carry additional restrictions and wider spreads. Always check the series in the NSE symbol master."},
+      {"heading": "Common trap", "body": "Screener results that show big percentage moves in illiquid names look attractive but cannot be scaled. Check traded value before position sizing."}
+    ],
+    "formulas": ["Traded Value (₹ Cr) = Close × Volume ÷ 1e7", "Amihud = mean(|Return_t| / TurnoverCr_t)", "Participation % = Order Value / 20D Avg Turnover × 100"]
+  },
+  {
+    "id": "smart-money",
+    "category": "Smart Money",
+    "title": "Smart Money: Reading Institutional Accumulation & Distribution",
+    "level": "Core",
+    "summary": "Smart money refers to informed, large-sized participants — FIIs, mutual funds, insurers, promoters and large operators. You cannot see their orders directly, but you can infer footprint from volume, price behaviour and disclosed deals.",
+    "sections": [
+      {"heading": "On-Balance Volume (OBV)", "body": "Adds full day volume on up closes and subtracts on down closes. Rising OBV with flat/falling price = accumulation (absorption of supply). Falling OBV with rising price = distribution (smart money selling into retail demand)."},
+      {"heading": "Chaikin Money Flow (CMF 20)", "body": "Volume-weighted position of the close within the day's high-low range: MFM = ((C-L)-(H-C))/(H-L). CMF > +0.15 indicates sustained buying pressure; CMF < -0.15 indicates selling pressure. Compare with price trend for confirmation or divergence."},
+      {"heading": "Effort vs result / absorption", "body": "Very high volume with a small price range means large orders are being absorbed (or distributed) without moving price. Multiple absorption days near support often precede upward moves; near resistance, they often precede reversals."},
+      {"heading": "NSE Bulk & Block Deals", "body": "Bulk deals are single-client trades exceeding 0.5% of listed shares, disclosed after market close; block deals are large trades executed in dedicated windows. The client name is disclosed, so we classify buyers/sellers as FII, Mutual Fund/AMC, Insurance/Pension, Domestic Broker/Prop, Corporate/Promoter, or Individual/HNI. Institutional buying in a stock that is quietly basing is a classic accumulation clue."},
+      {"heading": "What is NOT visible in free data", "body": "Real-time order-book sweeps, iceberg orders, FII/DII net flows by stock, delivery percentage, and options OI walls require a broker/exchange depth or holdings feed. Our engine marks those fields explicitly so you never mistake an estimate for live depth."},
+      {"heading": "How to use it", "body": "Treat smart money as confirmation, not a standalone entry signal. Best combination: strong liquidity + accumulation (CMF/OBV/absorption) + price breakout with volume + supportive sector/market regime + institutional deal buying."}
+    ],
+    "formulas": ["OBV_t = OBV_{t-1} + V_t if C_t > C_{t-1}, -V_t if C_t < C_{t-1}", "MFM = ((C-L) - (H-C)) / (H-L)", "CMF20 = Σ(MFM × V) / ΣV over 20 days"]
+  },
+  {
+    "id": "fundamentals",
+    "category": "Fundamentals",
+    "title": "Fundamental Analysis for Indian Equities",
+    "level": "Core",
+    "summary": "Fundamentals answer: is the business growing, profitable, cash-generative, and conservatively financed — and is the price reasonable?",
+    "sections": [
+      {"heading": "Growth & quality", "body": "Revenue CAGR, EPS growth, operating margin stability, ROE (return on equity) and ROCE (return on capital employed). For banks/NBFCs, ROE and asset quality (GNPA/NNPA, provisioning coverage) matter more than debt/equity, which is structurally high."},
+      {"heading": "Balance sheet & cash flow", "body": "Debt/equity, interest coverage, current ratio, operating cash flow vs net profit (CFO/PAT > 1 is healthy), and free cash flow. Rising debt with falling CFO is a red flag."},
+      {"heading": "Valuation in context", "body": "Compare P/E, P/B, EV/EBITDA and PEG against the company's own 5–10 year median and sector peers, not against the market blindly. Cyclicals often look cheapest at peak earnings (low P/E) — that is a trap."},
+      {"heading": "Governance & Indian specifics", "body": "Promoter holding trend, promoter pledge %, related-party transactions, auditor qualifications, dilution, and shareholding pattern (FII/DII/MF holdings). High pledge (>20%) is a serious risk, especially in falling markets."},
+      {"heading": "Why our demo uses proxy fundamentals", "body": "Free EOD price APIs do not provide full financial statements. The demo ships curated metrics for 20 blue chips; for the full 3,250-symbol universe we clearly mark fundamental data as 'connect filings/vendor'. Wire NSE/BSE filings or a licensed fundamentals feed before relying on fundamental scores across all names."}
+    ],
+    "formulas": ["ROE = Net Profit / Shareholders' Equity", "ROCE = EBIT / (Equity + Long-term Debt)", "PEG = P/E ÷ Earnings Growth Rate (%)"]
+  },
+  {
+    "id": "technical-setups",
+    "category": "Technicals",
+    "title": "Trend, Levels and Risk-Based Setups",
+    "level": "Core",
+    "summary": "Technical analysis defines timing, invalidation and risk-reward — not the reason to own a business.",
+    "sections": [
+      {"heading": "Trend structure", "body": "EMA 20/50/200 alignment (20>50>200 = uptrend), higher highs/higher lows, and price relative to 200-DMA. Buying against a strong downtrend is the most common retail mistake."},
+      {"heading": "Momentum & volatility", "body": "RSI(14) 55–70 often confirms healthy momentum; >75 warns of exhaustion; <35 can indicate oversold bounce or genuine weakness. ATR(14) sets stop distance: 1.5–2× ATR for swing, 0.7–1× ATR for intraday. ATR scales with price, so it works across ₹10 and ₹10,000 stocks."},
+      {"heading": "Volume confirmation", "body": "Breakouts are far more reliable when volume is >1.2–1.5× the 20-day average. Volume without price progress suggests absorption; price progress without volume suggests a weak move."},
+      {"heading": "Invalidation first", "body": "Before entering, write down the price where the thesis is wrong (support break, EMA break, ATR stop). Position size = (Capital × Risk%) ÷ (Entry − Stop). Never widen a stop."}
+    ],
+    "formulas": ["Position Qty = (Capital × Risk%) / |Entry − Stop|", "R:R = |Target − Entry| / |Entry − Stop|", "ATR(14) = mean of True Range over 14 sessions"]
+  },
+  {
+    "id": "intraday",
+    "category": "Intraday",
+    "title": "Intraday Trading: Setups, Timing and Discipline",
+    "level": "Intermediate",
+    "summary": "Intraday has no time for thesis to play out — liquidity, index alignment and stop discipline dominate.",
+    "sections": [
+      {"heading": "Pre-market (09:00–09:15 IST)", "body": "Check overnight global cues (S&P 500, Nasdaq, crude, USD/INR, US 10Y), SGX Nifty/GIFT Nifty if available, India VIX, earnings/results announcements, and gap-ups/downs with pre-open volume."},
+      {"heading": "Avoid the first 5 and last 15 minutes", "body": "Opening volatility produces false breakouts and wide spreads; the closing 15 minutes has forced square-offs. Prime window: 09:20–14:45 IST."},
+      {"heading": "Setups that travel", "body": "Opening Range Breakout (ORB) with volume, VWAP pullback in a trending stock, breakdown/VWAP rejection for shorts. In a sideways/choppy market, stand aside — most intraday losses come from overtrading ranges."},
+      {"heading": "Index & sector alignment", "body": "Long setups have a higher win rate when NIFTY/BANKNIFTY and the stock's sector are also positive (and vice versa for shorts). Never fight a 2% index move."},
+      {"heading": "Daily loss circuit breaker", "body": "Set a hard daily max loss (e.g., 1–2% of capital) and a max number of trades. Once hit, stop for the day. Use minimum 1:1.5 R:R and size from the stop, not from available margin."},
+      {"heading": "Costs matter", "body": "Brokerage + STT + exchange transaction charges + GST + stamp duty + slippage can consume 0.1–0.3% round-trip. A strategy targeting 0.2% per trade is not viable after costs."}
+    ],
+    "formulas": ["Intraday Score = 30% Setup + 20% Liquidity + 20% Volume Momentum + 15% Index Alignment + 15% R:R"]
+  },
+  {
+    "id": "options",
+    "category": "Options",
+    "title": "Options: Direction × Volatility × Defined Risk",
+    "level": "Intermediate",
+    "summary": "An option trade is a bet on direction, magnitude AND volatility. Picking the right strategy requires a view on both price and IV.",
+    "sections": [
+      {"heading": "IV Rank / Percentile", "body": "IV Rank = (Current IV − 52W Low IV) / (52W High IV − 52W Low IV) × 100. Low IV (<40) favors buying options/debit spreads (cheap premium). High IV (>55) favors selling defined-risk credit spreads (rich premium), because IV tends to mean-revert downward."},
+      {"heading": "Strategy matrix", "body": "Bullish + low IV → Bull Call Debit Spread / long call. Bearish + low IV → Bear Put Debit Spread. Bullish + high IV → Bull Put Credit Spread. Bearish + high IV → Bear Call Credit Spread. Neutral + high IV → Iron Condor. Avoid naked short options."},
+      {"heading": "Greeks that matter", "body": "Delta ≈ directional sensitivity (0.5 ≈ behaves like 0.5 shares per unit). Gamma accelerates delta near expiry. Theta is daily time decay (works for you in credit spreads). Vega is sensitivity to IV (a 1% IV drop hurts long options)."},
+      {"heading": "Liquidity & strikes", "body": "Choose strikes with tight bid-ask spread and high OI/volume. An attractive theoretical spread with a wide bid-ask can lose its entire edge on entry and exit. In India, NIFTY/BANKNIFTY and top F&O stocks have the deepest chains."},
+      {"heading": "Expiry & events", "body": "Weekly/monthly expiry, RBI policy, CPI, earnings and US Fed decisions can spike IV or gap the underlying. Define your max loss and exit (e.g., 50% profit / 100% of credit loss / time exit) before entry."}
+    ],
+    "formulas": ["Max Profit (Credit Spread) = Net Credit × Lot Size", "Max Loss (Credit Spread) = (Strike Width − Net Credit) × Lot Size", "Breakeven (Bull Put) = Short Put Strike − Net Credit", "IV Rank = (IV − LowIV) / (HighIV − LowIV) × 100"]
+  },
+  {
+    "id": "derivatives-smart-money",
+    "category": "Smart Money",
+    "title": "Options OI, PCR & Smart Money in Derivatives",
+    "level": "Advanced",
+    "summary": "Open interest tells you where positions are still open, not where money is being made. Combine OI change, volume and price to infer build-up.",
+    "sections": [
+      {"heading": "The four quadrants", "body": "Price up + OI up = Long build-up (bullish). Price down + OI up = Short build-up (bearish). Price up + OI down = Short covering. Price down + OI down = Long unwinding."},
+      {"heading": "Put-Call Ratio (PCR)", "body": "OI PCR > 1.2 can indicate excessive writing of puts (support/bullish contrarian) or hedging; PCR < 0.7 can indicate call writing (resistance) or aggressive bullish buying. Always read PCR alongside price and IV, never alone."},
+      {"heading": "Max OI walls & max pain", "body": "Concentrated call OI often acts as resistance, concentrated put OI as support (they can also be hedges). Max pain is the strike where option writers lose least — useful as context near weekly expiry, not as a price target."},
+      {"heading": "Connection to a live feed", "body": "NSE option-chain data requires session cookies/official vendor access. Our engine models these fields (PCR, OI change, IV rank, Greeks, max pain) with an explicit 'requires option-chain vendor' status so you can plug in a broker API."}
+    ],
+    "formulas": ["PCR = Total Put OI / Total Call OI", "OI Change % = (OI_today − OI_yesterday) / OI_yesterday × 100"]
+  },
+  {
+    "id": "market-regime",
+    "category": "Market Context",
+    "title": "Market Regime, Breadth & Sector Rotation",
+    "level": "Core",
+    "summary": "A rising tide lifts most boats; a falling tide sinks even good businesses temporarily. Regime determines how much risk to take, not whether to invest at all.",
+    "sections": [
+      {"heading": "Regime classification", "body": "Risk-on: index above EMA50 > EMA200 with India VIX < ~16 → normal sizing. Neutral: mixed → reduced size. Risk-off: index below EMA50 or VIX > ~20 → defensive, defined-risk trades, fewer positions."},
+      {"heading": "Breadth", "body": "Advancers vs decliners, % of stocks above 20/50/200-DMA, and new 20D highs vs lows. When NIFTY is up but breadth is negative, a handful of heavyweights are masking weakness — avoid buying breakouts in laggards."},
+      {"heading": "Sector rotation", "body": "Compare 5D/20D returns across sectors (Banking, IT, Pharma, Auto, FMCG, Energy, Metals, Realty...) to know where money is rotating. A stock with good fundamentals plus a leading sector has a much higher probability of trending."},
+      {"heading": "Macro & global cues", "body": "USD/INR (affects IT, pharma, imports), crude oil (inflation, OMCs, aviation), US 10Y yield & Fed (foreign flows, valuations), S&P 500/Nasdaq (risk appetite), gold (safe-haven), and domestic RBI policy/CPI/IIP/GDP/earnings calendar."}
+    ],
+    "formulas": ["Breadth % = Advancers / (Advancers + Decliners) × 100", "Relative Strength = Stock Return − Index Return"]
+  },
+  {
+    "id": "risk-management",
+    "category": "Risk",
+    "title": "Position Sizing, Risk of Ruin & Trading Plan",
+    "level": "Core",
+    "summary": "The edge is meaningless if one bad day wipes out months of gains. Risk sizing is the only part of trading you fully control.",
+    "sections": [
+      {"heading": "Fixed-fractional risk", "body": "Risk 0.25–1% of capital per trade (0.5% for intraday). Qty = (Capital × Risk%) ÷ |Entry − Stop|. A 2% stop with 0.5% risk means a 25% position; a 10% stop means only a 5% position. Volatility automatically scales position size."},
+      {"heading": "Correlation & concentration", "body": "Five banking stocks are one bet, not five. Cap exposure per sector and total open risk. Options with high delta add directional exposure; short premium adds tail risk."},
+      {"heading": "Daily & weekly circuit breakers", "body": "Stop after 2% daily loss or 3 consecutive losing trades. Review rather than revenge-trade. Track expectancy = (Win% × Avg Win) − (Loss% × Avg Loss), and review after at least 30–50 trades."},
+      {"heading": "Costs & taxes (India)", "body": "Account for brokerage, STT, exchange txn charges, SEBI turnover fee, GST, stamp duty, and slippage. Short-term capital gains (≤12 months for listed equities) are taxed at 15% plus surcharge/cess in India — verify current rules with a tax advisor."}
+    ],
+    "formulas": ["Expectancy = (WinRate × AvgWin) − (LossRate × AvgLoss)", "Max Qty = (Capital × Risk%) / (Entry − Stop)", "Kelly (cautious) ≈ 0.5 × (WinRate − LossRate/AvgR)" ]
+  },
+  {
+    "id": "india-market-structure",
+    "category": "Market Context",
+    "title": "Indian Market Structure: NSE, Series, Timings & Data Sources",
+    "level": "Core",
+    "summary": "Understanding how NSE works prevents avoidable execution and compliance mistakes.",
+    "sections": [
+      {"heading": "Timings", "body": "Pre-open 09:00–09:08, pre-open order matching 09:08–09:12, buffer 09:12–09:15, continuous market 09:15–15:30 IST, post-close 15:40–16:00. F&O and equity cash close at 15:30."},
+      {"heading": "Series & boards", "body": "EQ = normal rolling settlement; BE = trade-to-trade (no intraday square-off); BZ/GSM = graded surveillance (5% price band, compulsory delivery); ST/SM/SO = SME board. Our universe pulls the official NSE EQUITY_L.csv and SME_EQUITY_L.csv (3,250+ symbols) with series and ISIN."},
+      {"heading": "Official public data", "body": "NSE archives publish EQUITY_L.csv, SME_EQUITY_L.csv, bulk.csv, block.csv, bhav copies, and short-selling reports. Index/price history is available via Yahoo Finance for NSE symbols (suffix .NS). Live order book, depth and F&O chain require a broker/vendor API."},
+      {"heading": "Regulation", "body": "SEBI governs trading, research and advisory. Providing personalized buy/sell recommendations to others may require SEBI Registered Investment Adviser (RIA) or Research Analyst registration. Use this tool for personal decision support and verify with a licensed advisor."}
+    ],
+    "formulas": []
+  },
+  {
+    "id": "filings-events",
+    "category": "Market Context",
+    "title": "Events, Results & Corporate Actions Calendar",
+    "level": "Intermediate",
+    "summary": "Price can move 10–20% on a single result or announcement. Always know what is scheduled before holding or trading.",
+    "sections": [
+      {"heading": "Company events", "body": "Quarterly/annual results, board meetings, AGMs, dividends, bonus/splits, rights issues, QIPs, buybacks, lock-in expiries, bulk/block deals, and promoter stake changes. Result dates are usually announced 7–15 days in advance on NSE/BSE."},
+      {"heading": "Macro events (India)", "body": "RBI monetary policy (bi-monthly), CPI inflation (~11th of each month), IIP, GDP, PMI, trade balance, WPI, fiscal deficit, Union Budget (Feb 1), and state/federal elections."},
+      {"heading": "Global events", "body": "US Fed FOMC, US CPI & non-farm payrolls, crude oil OPEC+ decisions, dollar index, China PMI, and geopolitical shocks. These drive FII flows and India VIX."},
+      {"heading": "F&O expiry", "body": "Weekly expiry (typically Thursday, and additional day-of-week expiries as per current NSE calendar) and monthly expiry (last Thursday). Expiry days see elevated volume and IV crush/gamma effects."}
+    ],
+    "formulas": []
+  },
+  {
+    "id": "glossary",
+    "category": "Reference",
+    "title": "Trading Glossary (A–Z Quick Reference)",
+    "level": "Reference",
+    "summary": "Plain-English definitions of the terms used across this dashboard.",
+    "sections": [
+      {"heading": "A–D", "body": "ADV: Average Daily Volume. ATR: Average True Range, volatility in ₹ terms. Amihud: price impact per ₹ Cr turnover. Bhav copy: NSE end-of-day price/volume file. Breadth: count of advancing vs declining stocks. Bulk deal: single-client trade >0.5% of listed shares. CMF: Chaikin Money Flow. Delivery %: shares taken in demat vs intraday squared-off (higher = stronger holding). Divergence: indicator and price moving opposite directions."},
+      {"heading": "E–M", "body": "Effort vs result: volume vs resulting price move. EMA: exponential moving average. FII/DII: foreign / domestic institutional investors. F&O: futures & options. GSM: graded surveillance mechanism (BZ series). Impact cost: slippage caused by your own order. IV: implied volatility. IV Rank: current IV position within its 52-week range. Lot size: mandatory contract quantity in F&O. Max pain: strike with minimum total option writer loss. MFM: money flow multiplier."},
+      {"heading": "N–Z", "body": "OBV: On-Balance Volume. OI: Open Interest, contracts still open. PCR: Put-Call Ratio. Pledge: promoter shares pledged as collateral. R:R: reward-to-risk ratio. Relative strength: stock return minus index return. RSI: Relative Strength Index (0–100 momentum). Series EQ/BE/BZ/ST: settlement & surveillance category. Slippage: difference between expected and executed price. Stop-loss: predefined invalidation price. Traded value: price × volume (₹). VWAP: volume-weighted average price. VIX: India VIX, implied volatility of NIFTY options (fear gauge)."}
+    ],
+    "formulas": []
+  }
+]
