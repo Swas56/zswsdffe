@@ -1,0 +1,65 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Install dependencies",
+      "type": "shell",
+      "command": "npm.cmd install",
+      "options": {
+        "cwd": "${workspaceFolder}\\server"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Start API server (port 5000)",
+      "type": "shell",
+      "command": "npm.cmd run dev",
+      "options": {
+        "cwd": "${workspaceFolder}\\server"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Start Vite client (port 5173)",
+      "type": "shell",
+      "command": "npm.cmd install --no-audit --no-fund; npm.cmd run dev",
+      "options": {
+        "cwd": "${workspaceFolder}\\client"
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Run Full App (API + Client)",
+      "dependsOn": [
+        "Start API server (port 5000)",
+        "Start Vite client (port 5173)"
+      ],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "Build client",
+      "type": "shell",
+      "command": "npm.cmd run build",
+      "options": {
+        "cwd": "${workspaceFolder}\\client"
+      },
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "Generate project PDF",
+      "type": "shell",
+      "command": "python docs/generate_project_pdf.py",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

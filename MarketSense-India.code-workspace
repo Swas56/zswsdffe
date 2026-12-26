@@ -1,0 +1,27 @@
+{
+  "folders": [
+    {
+      "name": "MarketSense India (root)",
+      "path": "."
+    },
+    {
+      "name": "server",
+      "path": "server"
+    },
+    {
+      "name": "client",
+      "path": "client"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/dist": true
+    },
+    "search.exclude": {
+      "**/node_modules": true,
+      "**/package-lock.json": true,
+      "**/dist": true
+    }
+  }
+}

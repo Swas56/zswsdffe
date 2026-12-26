@@ -24,6 +24,19 @@ server/   # Express API (analysis + recommendation engine)
 client/   # React + Vite frontend
 ```
 
+## Open in VS Code
+
+Open the **project root folder** (`C:\Users\ratre\OneDrive\Documents\Default Project`) in VS Code, or double-click `MarketSense-India.code-workspace` (multi-root workspace showing root, `server`, and `client`).
+
+VS Code tasks are preconfigured in `.vscode/tasks.json` (Ctrl+Shift+P → `Tasks: Run Task`):
+- `Install dependencies` — installs server packages
+- `Start API server (port 5000)` — runs `server/index.js` via `npm.cmd run dev`
+- `Start Vite client (port 5173)` — installs client deps and runs Vite
+- `Run Full App (API + Client)` — starts both together
+- `Generate project PDF` — regenerates `MarketSense-India-Project.pdf`
+
+> `npm.cmd` is used intentionally because `npm.ps1` is blocked by PowerShell execution policy on this machine.
+
 ## Run locally (Windows / PowerShell)
 
 ### 1) Start the API server
