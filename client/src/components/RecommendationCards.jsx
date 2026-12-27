@@ -1,6 +1,7 @@
 import React from 'react';
 import { fmt, inr, badgeClass } from '../api.js';
 import { ScoreBar } from './Common.jsx';
+import FundamentalMandate from './FundamentalMandate.jsx';
 
 export function StockCard({ p, onSelect }) {
   return (
@@ -29,6 +30,7 @@ export function StockCard({ p, onSelect }) {
           <ScoreBar label="Fundamental" value={p.scores.fundamental} hint={p.fundamentalStatus} />
         </div>
       </div>
+      <FundamentalMandate mandate={p.fundamentalMandate} fundamentals={p.metrics} compact />
 
       <div className="plan">
         <div><span className="label">Entry zone</span><span className="value">{inr(p.plan.entry[0])} - {inr(p.plan.entry[1])}</span></div>

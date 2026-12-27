@@ -50,6 +50,48 @@ export function computeFundamentalScore(f) {
   return { score: round(clamp(score, 0, 100)), redFlags };
 }
 
+export function buildFundamentalMandate(f, s) {
+  if (!f) {
+    return {
+      status: 'UNVERIFIED',
+      verdict: 'MANDATORY FUNDAMENTALS PENDING',
+      action: 'NO BUY (until verified)',
+      quality: null, valuation: null, safety: null, growth: null,
+      summary: 'Verified fundamentals are not connected for this symbol. Do not commit capital positionally until results, balance sheet, shareholding and valuation are verified from filings or a licensed vendor.',
+      positives: [],
+      concerns: ['ROE/ROCE, debt, cash flow, promoter pledge and valuation are unverified'],
+      checklist: ['Read latest quarterly/annual results and management commentary', 'Check balance sheet (debt, interest coverage, cash flow)', 'Check shareholding (promoter pledge, FII/DII change)', 'Compare P/E, EV/EBITDA and PEG vs sector peers and own 5Y median'],
+      gates: { verified: false, qualityPass: false, valuationPass: false, safetyPass: false, growthPass: false, gateCount: 0 },
+    };
+  }
+  const q = round(clamp(50 + clamp((f.roe - 15) * 1.5, -15, 15) + clamp((f.roce - 12) * 1.0, -10, 10) + clamp((f.opm - 15) * 0.6, -10, 10), 0, 100));
+  const v = round(clamp(55 + (f.pe > 0 && f.pe <= 25 ? 10 : f.pe <= 40 ? 3 : f.pe <= 70 ? -8 : -18) + (f.pb > 0 && f.pb <= 3 ? 5 : f.pb <= 8 ? 0 : -6) + (f.epsG > 0 ? clamp((f.pe / Math.max(5, f.epsG) - 2) * -4, -10, 8) : -10), 0, 100));
+  const safe = round(clamp(60 - clamp(f.de * 12, 0, 35) - clamp(f.pledge * 2.2, 0, 30) + (f.promoter >= 40 ? 6 : 0), 0, 100));
+  const g = round(clamp(50 + clamp((f.revG - 10) * 1.1, -20, 20) + clamp((f.epsG - 10) * 1.1, -20, 20), 0, 100));
+  const qualityPass = f.roe >= 12 && f.roce >= 10 && f.opm >= 8;
+  const valuationPass = f.pe > 0 && f.pe <= 60 && (f.epsG <= 0 || (f.pe / Math.max(5, f.epsG)) <= 3.5);
+  const safetyPass = f.de <= 1.2 && f.pledge <= 15;
+  const growthPass = f.revG >= 5 || f.epsG >= 5;
+  const gateCount = [qualityPass, valuationPass, safetyPass, growthPass].filter(Boolean).length;
+  let verdict = 'WEAK'; let action = 'AVOID for fresh buying';
+  if (gateCount === 4) { verdict = 'STRONG'; action = 'Fundamentally fit for accumulation / long-term'; }
+  else if (gateCount === 3) { verdict = 'GOOD'; action = 'Fundamentally acceptable (watch valuation/risk)'; }
+  else if (gateCount === 2) { verdict = 'MIXED'; action = 'Only tactical / small position with strict risk'; }
+  const positives = []; const concerns = [];
+  if (f.roe >= 15) positives.push(`ROE ${f.roe}% (healthy capital efficiency)`); else concerns.push(`ROE ${f.roe}% is modest`);
+  if (f.roce >= 12) positives.push(`ROCE ${f.roce}% (good business returns)`); else concerns.push(`ROCE ${f.roce}% needs improvement`);
+  if (f.revG >= 10) positives.push(`Revenue growth ${f.revG}%`); else concerns.push(`Revenue growth ${f.revG}% is slow`);
+  if (f.epsG >= 10) positives.push(`EPS growth ${f.epsG}%`); else concerns.push(`EPS growth ${f.epsG}% is muted/weak`);
+  if (f.de <= 0.6) positives.push(`Low leverage D/E ${f.de}`); else if (f.de > 1.2) concerns.push(`High leverage D/E ${f.de}`);
+  if (f.pledge > 0) concerns.push(`Promoter pledge ${f.pledge}%`); else positives.push('No promoter pledge reported');
+  if (f.pe > 60) concerns.push(`Rich valuation P/E ${f.pe}`);
+  const peg = f.epsG > 0 ? round(f.pe / f.epsG, 2) : null;
+  if (peg !== null) (peg <= 2 ? positives : concerns).push(`PEG ${peg}`);
+  const priceCtx = s ? ` Price context: ${s.trend}, ${round(((s.ltp - s.low52) / Math.max(1, s.high52 - s.low52)) * 100, 0)}% of 52W range.` : '';
+  const summary = `${verdict}: ${action}. Quality ${q}/100, Valuation ${v}/100, Safety ${safe}/100, Growth ${g}/100.${priceCtx}`;
+  return { status: 'CURATED_DEMO', verdict, action, quality: q, valuation: v, safety: safe, growth: g, summary, positives: positives.slice(0,5), concerns: concerns.slice(0,5), checklist: ['Confirm latest quarter trend vs this snapshot', 'Compare with sector peers and 5Y median valuation', 'Check promoter pledge/holding change and cash-flow quality'], gates: { verified: true, qualityPass, valuationPass, safetyPass, growthPass, gateCount }, peg };
+}
+
 export function enrichStock(entry, quote, deals = []) {
   const series = cleanSeries(quote);
   if (series.close.length < 30) return null;
@@ -142,8 +184,8 @@ export function buildStockPick(s, regime, indexChangePct = 0) {
   const risk = riskQuality(s, fund, tech);
   const liq = s.liquidity;
   const smart = s.smartMoney;
+  const mandate = buildFundamentalMandate(s.fundamentals, s);
 
-  // Reweight when verified fundamentals are unavailable, and cap conviction
   const stockScore = fund
     ? 0.32 * fund.score + 0.22 * tech.score + 0.12 * ((sent.score + 1) * 50) + 0.08 * rs + 0.08 * risk + 0.10 * liq.score + 0.08 * smart.score
     : 0.32 * tech.score + 0.18 * liq.score + 0.18 * smart.score + 0.14 * ((sent.score + 1) * 50) + 0.10 * rs + 0.08 * risk;
@@ -155,7 +197,7 @@ export function buildStockPick(s, regime, indexChangePct = 0) {
   else if (stockScore >= 62 && tech.score >= 55 && liq.score >= 50) action = 'ACCUMULATE';
 
   const regimeAdj = regime.label === 'Risk-off' ? -8 : regime.label === 'Risk-on' ? 4 : 0;
-  const confidence = round(clamp(stockScore + regimeAdj - (fund ? 0 : 8), 0, 100));
+  const confidence = round(clamp(stockScore + regimeAdj - (fund ? 0 : 10), 0, 100));
 
   const entryLow = round(s.ltp * 0.995);
   const entryHigh = round(s.ltp * 1.01);
@@ -163,29 +205,31 @@ export function buildStockPick(s, regime, indexChangePct = 0) {
   const riskPerShare = Math.max(1, s.ltp - stop);
   const t1 = round(s.ltp + riskPerShare * 2);
   const t2 = round(s.ltp + riskPerShare * 3.2);
-  const capitalPct = action === 'BUY' ? (confidence >= 75 ? 1.0 : 0.75) : action === 'ACCUMULATE' ? 0.5 : 0;
+  let capitalPct = action === 'BUY' ? (confidence >= 75 ? 1.0 : 0.75) : action === 'ACCUMULATE' ? 0.5 : 0;
+  // Mandatory fundamental gate: unverified or weak fundamentals cannot be full-size BUY.
+  if (!mandate.gates.verified) { if (action === 'BUY') action = 'WATCH'; capitalPct = Math.min(capitalPct, 0.25); }
+  if (mandate.verdict === 'WEAK') { action = 'AVOID'; capitalPct = 0; }
+  if (mandate.verdict === 'MIXED' && action === 'BUY') { action = 'ACCUMULATE'; capitalPct = Math.min(capitalPct, 0.35); }
   const maxLossPct = round(capitalPct * ((s.ltp - stop) / s.ltp) * 100, 2);
 
   const reasons = [];
-  if (fund?.score >= 60) {
-    if (s.fundamentals.roe >= 15) reasons.push(`Healthy ROE ${s.fundamentals.roe}%`);
-    if (s.fundamentals.revG >= 10) reasons.push(`Revenue growth ${s.fundamentals.revG}%`);
-  }
+  if (mandate.verdict && mandate.verdict !== 'MANDATORY FUNDAMENTALS PENDING') reasons.push(`Fundamental mandate: ${mandate.verdict}`);
+  if (fund?.score >= 60) { if (s.fundamentals.roe >= 15) reasons.push(`Healthy ROE ${s.fundamentals.roe}%`); if (s.fundamentals.revG >= 10) reasons.push(`Revenue growth ${s.fundamentals.revG}%`); }
   if (s.trend === 'Uptrend') reasons.push('Price in uptrend (EMA20>50>200)');
   if (s.ltp >= s.high20 * 0.995) reasons.push('Near 20-day breakout zone');
   if (liq.volumeRatio > 1.2) reasons.push(`Volume ${liq.volumeRatio}x 20D avg`);
-  if (liq.tier === 'Highly Liquid' || liq.tier === 'Liquid') reasons.push(`Strong liquidity: ₹${liq.tradedValue20Cr} Cr/day (${liq.tier})`);
+  if (liq.tier === 'Highly Liquid' || liq.tier === 'Liquid') reasons.push(`Strong liquidity: Rs ${liq.tradedValue20Cr} Cr/day (${liq.tier})`);
   if (smart.score >= 62) reasons.push(`Smart-money signal: ${smart.regime}`);
-  if (smart.deals.count > 0) reasons.push(`NSE bulk/block deals net ₹${smart.deals.netValueCr} Cr`);
+  if (smart.deals.count > 0) reasons.push(`NSE bulk/block deals net Rs ${smart.deals.netValueCr} Cr`);
 
   const risks = [];
+  if (!mandate.gates.verified) risks.push('MANDATORY: fundamentals unverified - no positional BUY until filings/vendor data is connected');
+  if (mandate.concerns?.length) risks.push(...mandate.concerns.slice(0, 2));
   if (s.redFlags.length) risks.push(...s.redFlags);
-  if (!fund) risks.push('Fundamentals not verified — connect filings/vendor before positional commitment');
-  if (!liq.gates.swing) risks.push(`Liquidity gate failed (₹${liq.tradedValue20Cr} Cr/day, est. impact ${liq.impactCostBps} bps)`);
+  if (!liq.gates.swing) risks.push(`Liquidity gate failed (Rs ${liq.tradedValue20Cr} Cr/day, est. impact ${liq.impactCostBps} bps)`);
   if (smart.score <= 38) risks.push(`Smart-money caution: ${smart.regime}`);
   if (s.rsi14 > 72) risks.push('RSI elevated (overbought risk)');
   if (regime.label === 'Risk-off') risks.push('Market regime is risk-off');
-  if (s.series && s.series.length < 100) risks.push('Short price history (recently listed)');
   if (!risks.length) risks.push('Earnings/event risk; use stop-loss');
 
   return {
@@ -193,17 +237,15 @@ export function buildStockPick(s, regime, indexChangePct = 0) {
     ltp: s.ltp, change: s.change, changePct: s.changePct,
     action, horizon: 'Swing/Positional (2-8 weeks)',
     confidence, stockScore: round(stockScore),
-    scores: {
-      fundamental: s.fundamentalScore, technical: tech.score,
-      sentiment: sent.score, relativeStrength: rs, risk,
-      liquidity: liq.score, smartMoney: smart.score,
-    },
+    scores: { fundamental: s.fundamentalScore, technical: tech.score, sentiment: sent.score, relativeStrength: rs, risk, liquidity: liq.score, smartMoney: smart.score },
     setup: tech.setup,
     liquiditySnapshot: { tier: liq.tier, tradedValue20Cr: liq.tradedValue20Cr, impactCostBps: liq.impactCostBps, gates: liq.gates },
     smartMoneySnapshot: { regime: smart.regime, cmf20: smart.cmf20, obvSlope20Pct: smart.obvSlope20Pct, dealNetCr: smart.deals.netValueCr },
-    fundamentalStatus: fund ? 'Curated demo metrics' : 'Not connected (price/volume-only score)',
-    reasons: reasons.slice(0, 6),
-    risks: risks.slice(0, 5),
+    fundamentalStatus: fund ? 'Curated demo metrics (verify with filings)' : 'MANDATORY: not verified (connect filings/vendor)',
+    fundamentalMandate: mandate,
+    tradingViewSymbol: `NSE:${s.symbol.replace(/&/g,'_').replace(/-/g,'_')}`,
+    reasons: reasons.slice(0, 7),
+    risks: risks.slice(0, 6),
     plan: { entry: [entryLow, entryHigh], stop, targets: [t1, t2], rr: '1:2 to 1:3' },
     position: { capitalPct, maxLossPct },
     metrics: { ...(s.fundamentals || {}), rsi14: s.rsi14, atr14: s.atr14, atrp: s.atrp, trend: s.trend, above200: s.above200, ret5d: s.ret5d, ret20d: s.ret20d },
@@ -281,9 +323,11 @@ export function buildIntradayPick(s, regime, indexChangePct = 0) {
   if (side === 'NO TRADE') avoid.push(setup);
   if (smart.score <= 38) avoid.push(`Distribution risk (${smart.regime})`);
 
+  const mandate = buildFundamentalMandate(s.fundamentals, s);
+  if (!mandate.gates.verified) avoid.unshift('MANDATORY: fundamentals unverified - confirm business quality before taking position');
   return {
     symbol: s.symbol, name: s.name, sector: s.sector, ltp: s.ltp, changePct: s.changePct,
-    side, setup, score, confidence: round(clamp(score + (regime.label === 'Risk-off' ? -10 : 0), 0, 100)),
+    side, setup, score, confidence: round(clamp(score + (regime.label === 'Risk-off' ? -10 : 0) - (mandate.gates.verified ? 0 : 5), 0, 100)),
     entry, stop, targets: side === 'NO TRADE' ? [] : [t1, t2],
     rr: side === 'NO TRADE' ? '-' : '1:1.5 to 1:2.2',
     qty, qtyByLiqCap: qtyByLiq, maxRiskAmount, capitalRef: capital,
@@ -291,8 +335,10 @@ export function buildIntradayPick(s, regime, indexChangePct = 0) {
     indicators: { vwap, orHigh, orLow, rsi14: s.rsi14, atr14: s.atr14, volRatio: liq.volumeRatio, trend: s.trend, cmf20: smart.cmf20 },
     liquidity: { score: liq.score, tier: liq.tier, impactCostBps: liq.impactCostBps },
     smartMoney: { score: smart.score, regime: smart.regime },
+    fundamentalMandate: mandate,
+    tradingViewSymbol: `NSE:${s.symbol.replace(/&/g,'_').replace(/-/g,'_')}`,
     reasons: reasons.slice(0, 5),
-    notes: avoid.slice(0, 4),
+    notes: avoid.slice(0, 5),
   };
 }
 
@@ -368,13 +414,16 @@ export function buildOptionPick(s, regime) {
 
   const confidence = round(clamp(50 + (tech.score - 50) * 0.6 + (bias === 'Neutral' ? -5 : 8) + (regime.label === 'Risk-off' ? -8 : 0), 0, 100));
 
+  const mandate = buildFundamentalMandate(s.fundamentals, s);
   return {
     symbol: s.symbol, name: s.name, ltp: spot, bias, strategy, expiry,
     iv, ivRank, ivEnv, legs, lotSize: lot,
     maxProfit, maxLoss, breakeven, thesis, exit, eventRisk, confidence,
     liquidityGate: s.liquidity.gates.optionsLiquidityProxy ? 'Proxy pass (verify F&O eligibility + chain liquidity)' : 'Liquidity below F&O proxy threshold — verify chain',
     smartMoney: { score: smart.score, regime: smart.regime },
+    fundamentalMandate: mandate,
+    tradingViewSymbol: `NSE:${s.symbol.replace(/&/g,'_').replace(/-/g,'_')}`,
     greeksNote: 'IV and leg deltas are indicative estimates from EOD data. Use the live NSE option chain for actual IV, Greeks, OI and bid-ask.',
-    riskRules: ['Defined risk only', 'Max 0.5-1% capital at risk', 'Avoid illiquid strikes (wide bid-ask)', 'No naked short options'],
+    riskRules: ['Defined risk only', 'Max 0.5-1% capital at risk', 'Avoid illiquid strikes (wide bid-ask)', 'No naked short options', 'Check fundamental mandate before directional option bets'],
   };
 }

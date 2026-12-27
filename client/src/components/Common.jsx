@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api, fmt, inr, badgeClass, scoreColor } from '../api.js';
+import TradingViewChart from './TradingViewChart.jsx';
+import FundamentalMandate from './FundamentalMandate.jsx';
 
 export function Panel({ title, subtitle, children, className = '' }) {
   return (
@@ -114,10 +116,16 @@ export function SymbolDetailModal({ symbol, onClose }) {
               <div><span className="label">Last price</span><span className="big-value">{inr(data.stock.ltp)} <small className={data.stock.changePct >= 0 ? 'good' : 'bad'}>{data.stock.changePct >= 0 ? '+' : ''}{fmt(data.stock.changePct)}%</small></span></div>
               <div><span className="label">Action (swing)</span><span className={badgeClass(data.stock.action)}>{data.stock.action}</span><p className="small muted">Confidence {fmt(data.stock.confidence, 0)}</p></div>
               <div><span className="label">Intraday</span><span className={badgeClass(data.intraday.side)}>{data.intraday.side}</span><p className="small muted">{data.intraday.setup}</p></div>
-              <div><span className="label">Data source</span><p className="small">{data.liquidity.dataSource}</p></div>
+              <div><span className="label">Data source</span><p className="small">{data.liquidity.dataSource}</p><p className="small"><a className="tv-link" href={data.tradingView?.url} target="_blank" rel="noreferrer">Open live chart in TradingView ↗</a></p></div>
             </div>
 
+            <TradingViewChart symbol={symbol} exchange="NSE" height={520} />
+
             <div className="detail-grid">
+              <div className="detail-box">
+                <h4>Mandatory Fundamental Recommendation</h4>
+                <FundamentalMandate mandate={data.stock.fundamentalMandate || data.fundamentals.mandate} fundamentals={data.fundamentals.metrics} />
+              </div>
               <div className="detail-box">
                 <h4>Score breakdown</h4>
                 <ScoreBar label="Overall stock" value={data.stock.stockScore} />
@@ -125,6 +133,7 @@ export function SymbolDetailModal({ symbol, onClose }) {
                 <ScoreBar label="Liquidity" value={data.liquidity.score} />
                 <ScoreBar label="Smart money" value={data.smartMoney.score} />
                 <ScoreBar label="Fundamentals" value={data.stock.scores.fundamental} hint={data.fundamentals.status} />
+                <p className="small muted" style={{marginTop:8}}>{data.fundamentals.status}</p>
               </div>
               <div className="detail-box">
                 <h4>Liquidity & execution</h4>
@@ -156,17 +165,17 @@ export function SymbolDetailModal({ symbol, onClose }) {
                 <div className="kv"><span>NSE bulk/block deals</span><b>{data.smartMoney.deals.count} (net ₹{data.smartMoney.deals.netValueCr} Cr)</b></div>
                 <ul className="small muted compact-list">{data.smartMoney.signals.map((s, i) => <li key={i}>{s}</li>)}</ul>
               </div>
-              <div className="detail-box">
-                <h4>Technical & fundamental context</h4>
-                <div className="kv"><span>Trend</span><b>{data.technical.trend}</b></div>
+            </div>
+
+            <div className="detail-box">
+              <h4>Technical context</h4>
+              <div className="detail-grid" style={{marginTop:8}}>
+                <div><div className="kv"><span>Trend</span><b>{data.technical.trend}</b></div>
                 <div className="kv"><span>EMA 20/50/200</span><b>{data.technical.ema20} / {data.technical.ema50} / {data.technical.ema200}</b></div>
-                <div className="kv"><span>RSI(14) / ATR</span><b>{data.technical.rsi14} / {inr(data.technical.atr14)}</b></div>
-                <div className="kv"><span>VWAP(20D) / 52W range</span><b>{data.technical.vwap20} / {data.technical.low52}–{data.technical.high52}</b></div>
+                <div className="kv"><span>RSI(14) / ATR</span><b>{data.technical.rsi14} / {inr(data.technical.atr14)}</b></div></div>
+                <div><div className="kv"><span>VWAP(20D) / 52W range</span><b>{data.technical.vwap20} / {data.technical.low52}–{data.technical.high52}</b></div>
                 <div className="kv"><span>5D / 20D return</span><b>{data.technical.ret5d}% / {data.technical.ret20d}%</b></div>
-                <div className="kv"><span>Fundamentals</span><b>{data.fundamentals.score ?? 'N/A'} ({data.fundamentals.status})</b></div>
-                {data.fundamentals.metrics && (
-                  <p className="small muted">P/E {data.fundamentals.metrics.pe} • ROE {data.fundamentals.metrics.roe}% • ROCE {data.fundamentals.metrics.roce}% • D/E {data.fundamentals.metrics.de} • Pledge {data.fundamentals.metrics.pledge}%</p>
-                )}
+                <div className="kv"><span>TradingView</span><b><a className="tv-link" href={data.tradingView?.url} target="_blank" rel="noreferrer">{data.tradingView?.symbol} ↗</a></b></div></div>
               </div>
             </div>
 

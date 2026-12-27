@@ -303,17 +303,23 @@ app.get('/api/analysis/:symbol', async (req, res) => {
     const [quote, deals, regime] = await Promise.all([quoteFor(entry, mode), fetchDeals(), getRegime()]);
     const s = enrichStock(entry, quote, deals.all);
     if (!s) return res.status(502).json({ error: 'Insufficient price history to analyze this symbol' });
+    const stock = buildStockPick(s, regime, regime.index.changePct);
+    const tv = `NSE:${sym.replace(/&/g,'_').replace(/-/g,'_')}`;
     res.json({
       asOf: new Date().toISOString(), symbol: sym, master: entry, regime,
-      stock: buildStockPick(s, regime, regime.index.changePct),
+      stock,
       intraday: buildIntradayPick(s, regime, regime.index.changePct),
       options: buildOptionPick(s, regime),
       liquidity: s.liquidity,
       liquiditySizing: positionSizeCalculator(s.liquidity, Number(req.query.capital) || 200000, Number(req.query.riskPct) || 0.5, Number(req.query.stopPct) || Math.max(1, s.atrp * 1.2)),
       smartMoney: s.smartMoney,
       technical: { ema20: s.ema20, ema50: s.ema50, ema200: s.ema200, rsi14: s.rsi14, atr14: s.atr14, high20: s.high20, low20: s.low20, high52: s.high52, low52: s.low52, vwap20: s.vwap20, trend: s.trend, ret5d: s.ret5d, ret20d: s.ret20d },
-      fundamentals: { metrics: s.fundamentals, score: s.fundamentalScore, redFlags: s.redFlags, status: s.fundamentalScore ? 'Curated demo metrics' : 'Connect NSE/BSE filings or a fundamentals vendor' },
-      history: s.series.close.slice(-60).map((c, i) => ({ close: c, volume: s.series.volume[s.series.volume.length - 60 + i] })),
+      fundamentals: { metrics: s.fundamentals, score: s.fundamentalScore, redFlags: s.redFlags, status: s.fundamentalScore ? 'Curated demo metrics' : 'Connect NSE/BSE filings or a fundamentals vendor', mandate: stock.fundamentalMandate },
+      tradingView: { symbol: tv, url: `https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tv)}` },
+      history: s.series.close.slice(-120).map((c, i, arr) => {
+        const base = s.series.close.length - arr.length;
+        return { t: s.series.timestamps[base + i], close: c, high: s.series.high[base + i], low: s.series.low[base + i], volume: s.series.volume[base + i] };
+      }),
     });
   } catch (e) { res.status(500).json({ error: e.message }); }
 });

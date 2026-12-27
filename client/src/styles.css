@@ -278,3 +278,18 @@ code { background: #0f1821; padding: 2px 6px; border-radius: 5px; color: #f0d9a8
   .knowledge-layout { gap: 12px; }
   .article-list, .article-content { max-height: none; }
 }
+
+/* TradingView + fundamental mandate */
+.tv-wrap { margin: 12px 0 16px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0f1822; }
+.tv-toolbar { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:12px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+.tv-intervals { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.tv-int.active { border-color: var(--accent); color: var(--accent); }
+.tv-link { color: #8ec5ff; text-decoration: none; }
+.tv-link:hover { text-decoration: underline; }
+.mandate { border: 1px solid #30465d; background: #121b25; border-radius: 10px; padding: 12px; margin: 10px 0; }
+.mandate-compact { margin: 8px 0 12px; padding: 10px; }
+.mandate-head { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+.mandate-metrics { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-top: 10px; }
+.mandate-metrics > div { background:#0f1821; border:1px solid #223244; border-radius:8px; padding:8px; }
+.mandate-metrics b { font-size: 18px; display:block; margin-top:4px; }
+@media (max-width: 800px) { .mandate-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); } .tv-toolbar { flex-direction: column; } }
